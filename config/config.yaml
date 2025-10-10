@@ -1,0 +1,60 @@
+# Data Configuration
+data_path: 'Brain_Tumor_RAWDataset/train'  # Updated to match actual dataset location
+output_dir: 'outputs'
+model_dir: 'models'
+logs_dir: 'logs'
+
+# Model Configuration
+model_name: 'ArConvNet'
+num_classes: 4
+input_size: 224
+
+# Training Configuration
+batch_size: 32
+num_epochs: 20
+learning_rate: 0.0001
+weight_decay: 0.0001
+optimizer: 'adam'
+scheduler: 'cosine'
+early_stopping_patience: 10
+
+# Data Processing
+test_size: 0.2
+val_size: 0.1
+random_state: 42
+num_workers: 4
+balance_dataset: true
+augment_data: true
+
+# Augmentation Parameters
+rotation_degrees: 15
+brightness: 0.2
+contrast: 0.2
+saturation: 0.2
+hue: 0.1
+
+# AWS Configuration
+aws_region: 'us-east-1'
+s3_bucket: 'brain-tumor-classification-data'
+ecr_repository: 'brain-tumor-classification'
+eks_cluster_name: 'brain-tumor-eks'
+
+# MLflow Configuration
+mlflow_tracking_uri: 'http://localhost:5000'
+mlflow_experiment_name: 'brain_tumor_classification'
+
+# API Configuration
+api_host: '0.0.0.0'
+api_port: 8000
+model_path: 'models/best_model.pth'
+
+# Monitoring
+enable_metrics: true
+metrics_port: 9090
+
+# Deployment
+min_deployment_accuracy: 0.85
+deployment_environment: 'production'
+
+# Logging
+log_level: 'INFO'

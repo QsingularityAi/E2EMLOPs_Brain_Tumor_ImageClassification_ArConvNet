@@ -1,0 +1,97 @@
+# ArConvNet Model Configuration
+
+# Model Architecture
+architecture:
+  name: "ArConvNet"
+  num_classes: 4
+  input_channels: 3
+  initial_conv:
+    out_channels: 24
+    kernel_size: 4
+    stride: 4
+    padding: 0
+  
+  blocks:
+    - in_channels: 24
+      out_channels: 24
+      expansion: 4
+      stride: 1
+      num_repeats: 3
+    
+    - in_channels: 24
+      out_channels: 32
+      expansion: 8
+      stride: 2
+      num_repeats: 3
+    
+    - in_channels: 32
+      out_channels: 48
+      expansion: 12
+      stride: 2
+      num_repeats: 8
+    
+    - in_channels: 48
+      out_channels: 96
+      expansion: 16
+      stride: 2
+      num_repeats: 3
+  
+  dense_channels: 1536
+
+# Input Configuration
+input:
+  image_size: 224
+  normalization:
+    mean: [0.485, 0.456, 0.406]
+    std: [0.229, 0.224, 0.225]
+
+# Training Hyperparameters
+training:
+  optimizer:
+    type: "adam"
+    learning_rate: 0.0001
+    weight_decay: 0.0001
+    betas: [0.9, 0.999]
+  
+  scheduler:
+    type: "cosine"
+    T_max: 20
+    eta_min: 0.00001
+  
+  loss_function: "cross_entropy"
+  
+  batch_size: 32
+  num_epochs: 20
+  gradient_clip: 1.0
+  
+  early_stopping:
+    enabled: true
+    patience: 10
+    min_delta: 0.001
+
+# Inference Configuration
+inference:
+  batch_size: 64
+  num_workers: 4
+  device: "cuda"  # or "cpu"
+  
+# Model Optimization
+optimization:
+  mixed_precision: false
+  compile: false
+  quantization:
+    enabled: false
+    bits: 8
+
+# Class Labels
+classes:
+  - glioma
+  - meningioma
+  - notumor  # Changed from no_tumor to match dataset folder name
+  - pituitary
+
+# Performance Thresholds
+thresholds:
+  min_accuracy: 0.85
+  min_f1_score: 0.80
+  max_inference_time_ms: 100

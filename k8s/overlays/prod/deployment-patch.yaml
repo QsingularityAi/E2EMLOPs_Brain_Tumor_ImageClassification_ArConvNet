@@ -1,0 +1,26 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: brain-tumor-classification
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: brain-tumor-classification
+  template:
+    metadata:
+      labels:
+        app: brain-tumor-classification
+    spec:
+      containers:
+        - name: brain-tumor-classification
+          image: your-registry/brain-tumor-classification:latest
+          ports:
+            - containerPort: 8000
+          resources:
+            requests:
+              memory: "512Mi"
+              cpu: "250m"
+            limits:
+              memory: "1Gi"
+              cpu: "500m"

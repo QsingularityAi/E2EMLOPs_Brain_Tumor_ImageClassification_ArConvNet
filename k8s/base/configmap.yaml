@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: brain-tumor-config
+data:
+  MODEL_PATH: "/app/models/best_model.pth"
+  AWS_REGION: "us-east-1"
+  S3_BUCKET: "brain-tumor-classification-data"
+  MLFLOW_TRACKING_URI: "http://mlflow-service:5000"
+  LOG_LEVEL: "INFO"
+  METRICS_PORT: "9090"

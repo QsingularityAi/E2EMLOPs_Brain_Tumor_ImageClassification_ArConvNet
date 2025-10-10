@@ -1,0 +1,42 @@
+FROM apache/airflow:3.0.2
+
+USER root
+
+# Install system dependencies
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends \
+    build-essential \
+    libgl1-mesa-glx \
+    libglib2.0-0 \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/*
+
+USER airflow
+
+# Copy requirements and install Python dependencies
+COPY requirements.txt /requirements.txt
+RUN pip install --no-cache-dir -r /requirements.txt
+
+# Install Airflow providers compatible with 3.0.2
+# Install FAB provider FIRST as it's needed for auth
+# AWS provider 9.12.0 is the last version before secrets_masker was moved to airflow_shared
+RUN pip install --no-cache-dir \
+    'apache-airflow[statsd]==3.0.2' \
+    'apache-airflow-providers-fab[common.compat]==2.0.2' \
+    'apache-airflow-providers-amazon==9.12.0' \
+    'apache-airflow-providers-docker>=3.0.0,<4.0.0' \
+    'apache-airflow-providers-celery>=3.8.3,<4.0.0' && \
+    pip uninstall -y apache-airflow-providers-common-messaging apache-airflow-providers-git || true
+
+# Create airflow.cfg to force classic mode and disable SDK
+RUN mkdir -p /home/airflow/.local/lib/python3.12/site-packages/airflow && \
+    echo "[core]" > /home/airflow/.local/lib/python3.12/site-packages/airflow/airflow.cfg && \
+    echo "database_access_isolation = False" >> /home/airflow/.local/lib/python3.12/site-packages/airflow/airflow.cfg && \
+    echo "execute_tasks_new_python_interpreter = False" >> /home/airflow/.local/lib/python3.12/site-packages/airflow/airflow.cfg && \
+    echo "execution_api_server_url = " >> /home/airflow/.local/lib/python3.12/site-packages/airflow/airflow.cfg
+
+# Copy and apply Airflow Pydantic validation bug patch
+COPY docker/patch_airflow.py /tmp/patch_airflow.py
+RUN python /tmp/patch_airflow.py || true
+
+WORKDIR /opt/airflow
