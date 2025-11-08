@@ -63,6 +63,42 @@ class TestAPIEndpoints:
         # Should fail without model
         assert response.status_code == 500
 
+    @patch('src.api.app.model')
+    def test_predict_batch_endpoint(self, mock_model, client):
+        """Test predict/batch endpoint."""
+        # Mock model output
+        mock_model.return_value = torch.randn(1, 4)
+
+        # Create dummy images
+        img1 = Image.fromarray(np.random.randint(0, 255, (224, 224, 3), dtype=np.uint8))
+        img2 = Image.fromarray(np.random.randint(0, 255, (224, 224, 3), dtype=np.uint8))
+
+        img_bytes1 = io.BytesIO()
+        img1.save(img_bytes1, format='JPEG')
+        img_bytes1.seek(0)
+
+        img_bytes2 = io.BytesIO()
+        img2.save(img_bytes2, format='JPEG')
+        img_bytes2.seek(0)
+
+        files = [
+            ("files", ("test1.jpg", img_bytes1, "image/jpeg")),
+            ("files", ("test2.jpg", img_bytes2, "image/jpeg"))
+        ]
+
+        # Patch metrics_tracker to inspect calls
+        with patch('src.api.app.metrics_tracker.record_prediction') as mock_record_prediction:
+            response = client.post("/predict/batch", files=files)
+
+            assert response.status_code == 200
+            results = response.json()["results"]
+            assert len(results) == 2
+
+            # Verify that latency is not 0
+            for call in mock_record_prediction.call_args_list:
+                assert "latency" in call.kwargs
+                assert call.kwargs["latency"] > 0, "Latency should be greater than 0"
+
 
 class TestAPIValidation:
     """Test API input validation."""

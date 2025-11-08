@@ -190,28 +190,34 @@ async def predict_batch(files: list[UploadFile] = File(...)):
         raise HTTPException(status_code=500, detail="Model not loaded")
     
     try:
-        results = []
-        
+        image_tensors = []
         for file in files:
             contents = await file.read()
             image = Image.open(io.BytesIO(contents)).convert('RGB')
-            image_tensor = transform(image).unsqueeze(0).to(device)
-            
+            image_tensors.append(transform(image))
+
+        image_batch = torch.stack(image_tensors).to(device)
+
+        with PerformanceTimer("inference_batch", logger) as timer:
             with torch.no_grad():
-                outputs = model(image_tensor)
+                outputs = model(image_batch)
                 probabilities = F.softmax(outputs, dim=1)
-                predicted_class = torch.argmax(probabilities, dim=1).item()
-                confidence = probabilities[0][predicted_class].item()
-            
-            predicted_label = LABEL_MAP[predicted_class]
+                predicted_classes = torch.argmax(probabilities, dim=1)
+
+        inference_time = timer.elapsed
+
+        results = []
+        for i, (pred_class, probs) in enumerate(zip(predicted_classes, probabilities)):
+            predicted_label = LABEL_MAP[pred_class.item()]
+            confidence = probs[pred_class].item()
             
             results.append({
-                "filename": file.filename,
+                "filename": files[i].filename,
                 "prediction": predicted_label,
                 "confidence": confidence,
                 "probabilities": {
                     label: prob.item() 
-                    for label, prob in zip(LABEL_MAP.values(), probabilities[0])
+                    for label, prob in zip(LABEL_MAP.values(), probs)
                 }
             })
             
@@ -219,7 +225,7 @@ async def predict_batch(files: list[UploadFile] = File(...)):
             metrics_tracker.record_prediction(
                 predicted_class=predicted_label,
                 confidence=confidence,
-                latency=0,
+                latency=inference_time / len(files),
                 model_name="arconvnet"
             )
         
